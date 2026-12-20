@@ -1,28 +1,21 @@
+from functools import lru_cache
+
 from dotenv import load_dotenv
 load_dotenv()
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_community.vectorstores import Chroma
-import os
-import shutil
+from langchain_core.vectorstores import InMemoryVectorStore
 
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
-# CHROMA_DIR = f"chroma_db_{EMBEDDING_MODEL.replace('/', '_')}"
-CHROMA_PATH = "chroma_db" 
+
+
+@lru_cache(maxsize=1)
+def _get_embeddings():
+    return HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
+
 
 def vectorstore(pdf_path):
-    #This will delete all the old files and startb new chat
-    try:
-        old = Chroma(persist_directory=CHROMA_PATH, embedding_function=HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL))
-        old.delete_collection()  # ← collection ke andar ka data delete
-        print("Old collection deleted.")
-    except:
-        pass
-    if os.path.exists("chroma_db"):
-        shutil.rmtree("chroma_db", ignore_errors=True)
-        print("Old ChromaDB cleared.")
-    
     loader = PyPDFLoader(pdf_path)
     document = loader.load()
 
@@ -33,15 +26,12 @@ def vectorstore(pdf_path):
         raise ValueError(
             "No text was extracted from the PDF. Please upload a PDF with selectable text."
         )
-    embeddings = HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
-    if os.path.exists("chroma_db"):
-        shutil.rmtree("chroma_db", ignore_errors=True)
-    vectorstore = Chroma.from_documents(chunks, embeddings, persist_directory=CHROMA_PATH)
-    return vectorstore
+    try:
+        import torch
+    except (ImportError, OSError) as exc:
+        raise RuntimeError(
+            "PyTorch could not load its Windows DLLs. Install the Microsoft Visual C++ 2015-2022 Redistributable (x64), then restart the app."
+        ) from exc
 
-
-def load_vector():
-    embeddings = HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
-    vectorstore = Chroma(persist_directory=CHROMA_PATH, embedding_function=embeddings)
-    return vectorstore  
+    return InMemoryVectorStore.from_documents(chunks, _get_embeddings())
 

@@ -1,4 +1,6 @@
 from flask import Flask,request,jsonify,render_template
+from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
 from db import vectorstore as build_vectorstore
 from chain import get_prompt
@@ -7,9 +9,14 @@ load_dotenv()
 
 app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = 'uploads'
+app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
 os.makedirs('uploads',exist_ok =True)
 
 vectorstore = None
+
+@app.errorhandler(RequestEntityTooLarge)
+def handle_file_too_large(_error):
+    return jsonify({'error': 'PDF exceeds the 50 MB upload limit.'}), 413
 
 @app.route('/')
 def index():
@@ -18,16 +25,20 @@ def index():
 @app.route('/upload', methods=["POST"])
 def upload_pdf():
     global vectorstore
-    file = request.files['pdf']
-    if file.filename == '':
+    file = request.files.get('pdf')
+    if file is None or file.filename == '':
         return jsonify({'error':'No file selected'}),400
-    path = os.path.join(app.config['UPLOAD_FOLDER'],file.filename)
-    file.save(path)
+    filename = secure_filename(file.filename)
+    if not filename.lower().endswith('.pdf'):
+        return jsonify({'error':'Please upload a PDF file.'}),400
 
     try:
+        path = os.path.join(app.config['UPLOAD_FOLDER'],filename)
+        file.save(path)
         vectorstore = build_vectorstore(path)
         return jsonify({'message':'PDF uploaded and processed successfully'})
     except Exception as e:
+        app.logger.exception("PDF upload failed")
         return jsonify({'error':str(e)}),500
 
 @app.route('/query',methods=['POST'])

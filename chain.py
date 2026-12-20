@@ -1,35 +1,29 @@
 import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from langchain_groq import ChatGroq
 from langchain_classic.chains import RetrievalQA
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_classic.prompts import PromptTemplate
 
 
-def get_google_api_key():
-    return (
-        os.getenv("GOOGLE_API_KEY")
-        or os.getenv("GOOGLE_API_KEYS")
-        or os.getenv("GROQ_API_KEYS")
-        or os.getenv("HUGGINGFACE_API_KEY")
-        or os.getenv("OPENAI_API_KEY")
-    )
+def get_groq_api_key():
+    return os.getenv("GROQ_API_KEY") or os.getenv("GROQ_API_KEYS")
 
 def get_prompt(vectorstore):
-    api_key = get_google_api_key()
+    api_key = get_groq_api_key()
     if not api_key:
         raise ValueError(
-            "Google Gemini API key required. Set GEMINI_API_KEY or GOOGLE_API_KEY in .env or environment."
+            "Groq API key required. Set GROQ_API_KEY in .env or environment."
         )
 
-    llm = ChatGoogleGenerativeAI(
-        model="gemini-2.0-flash",
-        temperature=0.3,
-        google_api_key=api_key,
-    )
     llm = ChatGroq(
-        # model="llama-3.3-70b-versatile",
         model="openai/gpt-oss-120b",
-        temperature=0.3)
+        temperature=0.3,
+        api_key=api_key,
+    )
 
     prompt_template ="""
 You are Flexiparse, an AI-powered RAG-based PDF Reader Assistant.
