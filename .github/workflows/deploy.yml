@@ -6,6 +6,15 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      hf_token:
+        description: "Hugging Face write token"
+        required: true
+        type: string
+      groq_api_key:
+        description: "Groq API key"
+        required: true
+        type: string
 
 jobs:
   deploy:
@@ -33,14 +42,16 @@ jobs:
 
       - name: Configure Hugging Face Space secret
         env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          HF_TOKEN: ${{ inputs.hf_token || secrets.HF_TOKEN }}
+          GROQ_API_KEY: ${{ inputs.groq_api_key || secrets.GROQ_API_KEY }}
         run: |
+          echo "::add-mask::$HF_TOKEN"
+          echo "::add-mask::$GROQ_API_KEY"
           python -m pip install --quiet huggingface_hub
           python - <<'PY'
           import os
           from huggingface_hub import HfApi
-          HfApi().set_space_secret(
+          HfApi().add_space_secret(
               repo_id="DevMukesh/Flexiparse",
               key="GROQ_API_KEY",
               value=os.environ["GROQ_API_KEY"],
@@ -50,7 +61,7 @@ jobs:
 
       - name: Push to Hugging Face Spaces
         env:
-          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_TOKEN: ${{ inputs.hf_token || secrets.HF_TOKEN }}
         run: |
           git remote add space https://__token__:${HF_TOKEN}@huggingface.co/spaces/DevMukesh/Flexiparse
           git push --force space hf-deploy:main
