@@ -477,7 +477,7 @@
     <script src="/static/js/app.js"></script>
     <script>
         // Init Lucide
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
 
         // Accordion behavior
         document.querySelectorAll('.faq-question').forEach(header => {
@@ -487,7 +487,7 @@
                 const icon = header.querySelector('i');
                 if (icon) {
                     icon.setAttribute('data-lucide', item.classList.contains('open') ? 'chevron-up' : 'chevron-down');
-                    lucide.createIcons();
+                    if (window.lucide) lucide.createIcons();
                 }
             });
         });

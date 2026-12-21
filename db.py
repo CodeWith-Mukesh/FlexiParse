@@ -2,20 +2,20 @@ from functools import lru_cache
 
 from dotenv import load_dotenv
 load_dotenv()
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_core.vectorstores import InMemoryVectorStore
-
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 
 
 @lru_cache(maxsize=1)
 def _get_embeddings():
+    from langchain_huggingface import HuggingFaceEmbeddings
     return HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
 
 
 def vectorstore(pdf_path):
+    from langchain_community.document_loaders import PyPDFLoader
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+    from langchain_core.vectorstores import InMemoryVectorStore
+
     loader = PyPDFLoader(pdf_path)
     document = loader.load()
 

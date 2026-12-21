@@ -2,8 +2,6 @@ from flask import Flask,request,jsonify,render_template
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
-from db import vectorstore as build_vectorstore
-from chain import get_prompt
 import os
 load_dotenv()
 
@@ -13,6 +11,10 @@ app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
 os.makedirs('uploads',exist_ok =True)
 
 vectorstore = None
+
+@app.route('/health')
+def health():
+    return jsonify({'status':'ok','service':'FlexiParse'}), 200
 
 @app.errorhandler(RequestEntityTooLarge)
 def handle_file_too_large(_error):
@@ -34,6 +36,7 @@ def upload_pdf():
 
     try:
         path = os.path.join(app.config['UPLOAD_FOLDER'],filename)
+        from db import vectorstore as build_vectorstore
         file.save(path)
         vectorstore = build_vectorstore(path)
         return jsonify({'message':'PDF uploaded and processed successfully'})
@@ -50,6 +53,7 @@ def query():
     question = data.get('question','')
 
     try:
+        from chain import get_prompt
         chain = get_prompt(vectorstore)
         result = chain.invoke({'query':question})
         return jsonify({'answer':result.get('result', '')})
@@ -71,4 +75,4 @@ def about():
 
 
 if __name__ =='__main__':
-    app.run(debug=True)
+    app.run(host='0.0.0.0', port=int(os.getenv('PORT', '7860')))

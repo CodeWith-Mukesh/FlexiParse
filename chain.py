@@ -4,15 +4,14 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from langchain_groq import ChatGroq
-from langchain_classic.chains import RetrievalQA
-from langchain_classic.prompts import PromptTemplate
-
-
 def get_groq_api_key():
     return os.getenv("GROQ_API_KEY") or os.getenv("GROQ_API_KEYS")
 
 def get_prompt(vectorstore):
+    from langchain_groq import ChatGroq
+    from langchain_classic.chains import RetrievalQA
+    from langchain_classic.prompts import PromptTemplate
+
     api_key = get_groq_api_key()
     if not api_key:
         raise ValueError(

@@ -1,6 +1,7 @@
 flask
 python-dotenv
 langchain-community
+langchain-classic
 langchain-google-genai
 langchain-groq
 langchain-text-splitters

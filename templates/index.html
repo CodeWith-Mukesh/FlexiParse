@@ -280,7 +280,7 @@
     <script src="/static/js/app.js"></script>
     <script>
         // Initialize Lucide icons on first load
-        lucide.createIcons();
+        if (window.lucide) lucide.createIcons();
     </script>
 </body>
 </html>
