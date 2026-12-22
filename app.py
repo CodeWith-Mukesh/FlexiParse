@@ -2,11 +2,7 @@ from flask import Flask,request,jsonify,render_template
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
-<<<<<<< HEAD
-=======
-from db import vectorstore as build_vectorstore, warm_up_embeddings
-from chain import get_prompt
->>>>>>> 1607625 (Making upload section better)
+from db import warm_up_embeddings
 import os
 from threading import Lock, Thread
 load_dotenv()
@@ -69,6 +65,7 @@ def upload_pdf():
     try:
         path = os.path.join(app.config['UPLOAD_FOLDER'],filename)
         from db import vectorstore as build_vectorstore
+
         file.save(path)
         vectorstore = build_vectorstore(path)
         return jsonify({'message':'PDF uploaded and processed successfully'})
