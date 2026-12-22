@@ -102,6 +102,11 @@ function handleFileSelect(file) {
         return;
     }
 
+    if (file.size > 10 * 1024 * 1024) {
+        showToast('PDF exceeds the 10 MB upload limit.', 'error');
+        return;
+    }
+
     currentPdfFile = file;
     displayActiveFile(file);
     uploadPdfToServer(file);
@@ -145,22 +150,9 @@ async function uploadPdfToServer(file) {
     if (progressContainer) progressContainer.style.display = 'block';
     updateStatusPill('Processing...', 'busy');
 
-    // Simulate progressive stages
-    let progress = 15;
-    if (progressBar) progressBar.style.width = `${progress}%`;
-    if (progressLabel) progressLabel.textContent = 'Uploading document...';
-    if (progressPercent) progressPercent.textContent = `${progress}%`;
-
-    const progressInterval = setInterval(() => {
-        if (progress < 85) {
-            progress += 10;
-            if (progressBar) progressBar.style.width = `${progress}%`;
-            if (progressPercent) progressPercent.textContent = `${progress}%`;
-            if (progress >= 50 && progressLabel) {
-                progressLabel.textContent = 'Generating vector embeddings...';
-            }
-        }
-    }, 350);
+    if (progressBar) progressBar.style.width = '60%';
+    if (progressLabel) progressLabel.textContent = 'Extracting text and creating embeddings...';
+    if (progressPercent) progressPercent.textContent = 'Processing';
 
     const formData = new FormData();
     formData.append('pdf', file);
@@ -170,8 +162,6 @@ async function uploadPdfToServer(file) {
             method: 'POST',
             body: formData
         });
-
-        clearInterval(progressInterval);
 
         const data = await response.json();
 
@@ -195,7 +185,6 @@ async function uploadPdfToServer(file) {
         addSystemGreeting(file.name);
 
     } catch (err) {
-        clearInterval(progressInterval);
         if (progressContainer) progressContainer.style.display = 'none';
         updateStatusPill('Error', 'idle');
         showToast(err.message, 'error');

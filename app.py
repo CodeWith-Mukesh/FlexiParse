@@ -2,15 +2,40 @@ from flask import Flask,request,jsonify,render_template
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 from dotenv import load_dotenv
+<<<<<<< HEAD
+=======
+from db import vectorstore as build_vectorstore, warm_up_embeddings
+from chain import get_prompt
+>>>>>>> 1607625 (Making upload section better)
 import os
+from threading import Lock, Thread
 load_dotenv()
 
 app = Flask(__name__)
 app.config['UPLOAD_FOLDER'] = 'uploads'
-app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
+MAX_UPLOAD_SIZE = 10 * 1024 * 1024
+app.config['MAX_CONTENT_LENGTH'] = MAX_UPLOAD_SIZE + 64 * 1024
 os.makedirs('uploads',exist_ok =True)
 
 vectorstore = None
+_embedding_warmup_lock = Lock()
+_embedding_warmup_started = False
+
+
+def _warm_up_embeddings():
+    try:
+        warm_up_embeddings()
+    except Exception:
+        app.logger.exception("Embedding model warm-up failed")
+
+
+def _start_embedding_warmup():
+    global _embedding_warmup_started
+    with _embedding_warmup_lock:
+        if _embedding_warmup_started:
+            return
+        _embedding_warmup_started = True
+    Thread(target=_warm_up_embeddings, name="embedding-warmup", daemon=True).start()
 
 @app.route('/health')
 def health():
@@ -18,10 +43,11 @@ def health():
 
 @app.errorhandler(RequestEntityTooLarge)
 def handle_file_too_large(_error):
-    return jsonify({'error': 'PDF exceeds the 50 MB upload limit.'}), 413
+    return jsonify({'error': 'PDF exceeds the 10 MB upload limit.'}), 413
 
 @app.route('/')
 def index():
+    _start_embedding_warmup()
     return render_template('index.html')
 
 @app.route('/upload', methods=["POST"])
@@ -33,6 +59,12 @@ def upload_pdf():
     filename = secure_filename(file.filename)
     if not filename.lower().endswith('.pdf'):
         return jsonify({'error':'Please upload a PDF file.'}),400
+
+    file.stream.seek(0, os.SEEK_END)
+    file_size = file.stream.tell()
+    file.stream.seek(0)
+    if file_size > MAX_UPLOAD_SIZE:
+        return jsonify({'error': 'PDF exceeds the 10 MB upload limit.'}), 413
 
     try:
         path = os.path.join(app.config['UPLOAD_FOLDER'],filename)
